@@ -1,0 +1,15 @@
+{
+  "id": "magpie-quotas",
+  "name": "Magpie Quotas",
+  "description": "Monitor multiple Magpie subscriptions, reset timers, balances, and quota history from a dedicated Paseo screen.",
+  "translations": {
+    "zh-CN": {
+      "name": "Magpie 额度",
+      "description": "独立页面查看本机 Magpie 多订阅额度、重置倒计时、余额与历史曲线。"
+    }
+  },
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.21.3"
+  }
+}
