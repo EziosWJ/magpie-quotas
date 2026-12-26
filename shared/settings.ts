@@ -60,13 +60,27 @@ export function parseIntInRange(
   min: number,
   max: number,
   label: string,
+  locale = "zh-CN",
 ): { ok: true; value: number } | { ok: false; error: string } {
+  const isEn = locale.toLowerCase().startsWith("en");
   const trimmed = raw.trim();
-  if (!trimmed) return { ok: false, error: `请填写${label}` };
-  if (!/^\d+$/.test(trimmed)) return { ok: false, error: `${label}必须为正整数` };
+  if (!trimmed) {
+    return { ok: false, error: isEn ? `Please enter ${label}` : `请填写${label}` };
+  }
+  if (!/^\d+$/.test(trimmed)) {
+    return {
+      ok: false,
+      error: isEn ? `${label} must be a positive integer` : `${label}必须为正整数`,
+    };
+  }
   const value = Number(trimmed);
   if (!Number.isSafeInteger(value) || value < min || value > max) {
-    return { ok: false, error: `${label}需在 ${min} 到 ${max} 之间` };
+    return {
+      ok: false,
+      error: isEn
+        ? `${label} must be between ${min} and ${max}`
+        : `${label}需在 ${min} 到 ${max} 之间`,
+    };
   }
   return { ok: true, value };
 }

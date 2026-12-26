@@ -2,6 +2,7 @@ import {
   type PluginScreenProps,
   useRpc,
   useSettings,
+  useTranslation,
 } from "@getpaseo/plugin/client";
 import { Icon, Loading, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -35,6 +36,7 @@ import {
   SETTINGS_SCREEN_ID,
   STATUS_FILTER_OPTIONS,
 } from "./constants";
+import { messages } from "./i18n";
 
 type StatusFilter = AccountStatus | "all";
 
@@ -49,6 +51,7 @@ export function MagpieQuotasScreen({
   layout,
   openScreen,
 }: PluginScreenProps) {
+  const { t, locale } = useTranslation(messages);
   const settingsState = useSettings(magpieQuotasSettings);
   const getQuotas = useRpc(getQuotasRpc);
 
@@ -160,7 +163,7 @@ export function MagpieQuotasScreen({
                 fontWeight: "700",
               }}
             >
-              Magpie 额度
+              {t("screenTitle")}
             </Text>
             <Text
               style={{
@@ -169,9 +172,11 @@ export function MagpieQuotasScreen({
                 fontVariant: ["tabular-nums"],
               }}
             >
-              {snapshot?.baseUrl ?? configuredBaseUrl} · 更新于{" "}
-              {formatRelativeTime(snapshot?.fetchedAt)} · 每 {pollIntervalSeconds}s
-              自动刷新
+              {snapshot?.baseUrl ?? configuredBaseUrl} ·{" "}
+              {t("updatedAt", {
+                time: formatRelativeTime(snapshot?.fetchedAt, Date.now(), locale),
+                interval: pollIntervalSeconds,
+              })}
             </Text>
           </View>
 
@@ -206,7 +211,7 @@ export function MagpieQuotasScreen({
                   fontWeight: "600",
                 }}
               >
-                {masked ? "已脱敏" : "脱敏"}
+                {masked ? t("masked") : t("mask")}
               </Text>
             </Pressable>
 
@@ -232,7 +237,7 @@ export function MagpieQuotasScreen({
                   fontWeight: "600",
                 }}
               >
-                设置
+                {t("settings")}
               </Text>
             </Pressable>
 
@@ -269,7 +274,7 @@ export function MagpieQuotasScreen({
                   fontWeight: "600",
                 }}
               >
-                刷新
+                {t("refresh")}
               </Text>
             </Pressable>
           </View>
@@ -303,9 +308,7 @@ export function MagpieQuotasScreen({
                   fontWeight: "700",
                 }}
               >
-                {rpcResult?.stale
-                  ? "连接 Magpie 失败，正在显示上次成功快照"
-                  : "连接 Magpie 失败"}
+                {rpcResult?.stale ? t("fetchFailedStale") : t("fetchFailed")}
               </Text>
               <Text
                 style={{
@@ -334,7 +337,7 @@ export function MagpieQuotasScreen({
                   fontWeight: "600",
                 }}
               >
-                重试
+                {t("retry")}
               </Text>
             </Pressable>
           </View>
@@ -350,21 +353,21 @@ export function MagpieQuotasScreen({
         >
           <SummaryCard
             theme={theme}
-            label="订阅总数"
+            label={t("summaryTotal")}
             value={String(summary.total)}
             accent={theme.colors.foreground}
             compact={layout.compact}
           />
           <SummaryCard
             theme={theme}
-            label="可用"
+            label={t("summaryAvailable")}
             value={String(summary.available)}
             accent={theme.colors.statusSuccess}
             compact={layout.compact}
           />
           <SummaryCard
             theme={theme}
-            label="已耗尽"
+            label={t("summaryExhausted")}
             value={String(summary.exhausted)}
             accent={
               summary.exhausted > 0
@@ -375,7 +378,7 @@ export function MagpieQuotasScreen({
           />
           <SummaryCard
             theme={theme}
-            label="异常"
+            label={t("summaryError")}
             value={String(summary.error)}
             accent={
               summary.error > 0
@@ -386,10 +389,14 @@ export function MagpieQuotasScreen({
           />
           <SummaryCard
             theme={theme}
-            label="最快重置"
+            label={t("summaryNextReset")}
             value={
               summary.earliestResetMs !== null
-                ? formatCountdown(new Date(summary.earliestResetMs).toISOString())
+                ? formatCountdown(
+                    new Date(summary.earliestResetMs).toISOString(),
+                    Date.now(),
+                    locale,
+                  )
                 : "—"
             }
             accent={theme.colors.foreground}
@@ -443,7 +450,14 @@ export function MagpieQuotasScreen({
                     fontVariant: ["tabular-nums"],
                   }}
                 >
-                  {opt.label} ({count})
+                  {opt.value === "all"
+                    ? t("filterAll")
+                    : opt.value === "available"
+                      ? t("filterAvailable")
+                      : opt.value === "exhausted"
+                        ? t("filterExhausted")
+                        : t("filterError")}{" "}
+                  ({count})
                 </Text>
               </Pressable>
             );
@@ -471,8 +485,8 @@ export function MagpieQuotasScreen({
               }}
             >
               {subscriptions.length === 0
-                ? "暂未检测到订阅账号"
-                : "当前筛选条件下没有订阅账号"}
+                ? t("emptyNoSubscriptions")
+                : t("emptyFiltered")}
             </Text>
             <Text
               style={{
@@ -481,8 +495,8 @@ export function MagpieQuotasScreen({
               }}
             >
               {subscriptions.length === 0
-                ? "请确认 Magpie 服务已在设置页地址运行"
-                : "点击「全部」查看所有订阅"}
+                ? t("emptyNoSubscriptionsHint")
+                : t("emptyFilteredHint")}
             </Text>
           </View>
         ) : (
@@ -548,7 +562,7 @@ export function MagpieQuotasScreen({
                 fontWeight: "700",
               }}
             >
-              按量余额
+              {t("balancesSection")}
               <Text
                 style={{
                   color: theme.colors.foregroundMuted,
@@ -652,6 +666,7 @@ function SubscriptionCard({
   width: `${number}%`;
   onPress: () => void;
 }) {
+  const { t, locale } = useTranslation(messages);
   const status = classifySubscriptionStatus(account);
   const label = getAccountLabel(account);
   const displayLabel = masked ? maskIdentifier(label) : label;
@@ -660,10 +675,10 @@ function SubscriptionCard({
 
   const badge =
     status === "error"
-      ? { text: "异常", color: theme.colors.statusDanger }
+      ? { text: t("statusError"), color: theme.colors.statusDanger }
       : status === "exhausted"
-        ? { text: "已耗尽", color: theme.colors.statusWarning }
-        : { text: "可用", color: theme.colors.statusSuccess };
+        ? { text: t("statusExhausted"), color: theme.colors.statusWarning }
+        : { text: t("statusAvailable"), color: theme.colors.statusSuccess };
 
   const borderColor =
     status === "error" ? theme.colors.statusDanger : theme.colors.border;
@@ -727,7 +742,7 @@ function SubscriptionCard({
                   fontVariant: ["tabular-nums"],
                 }}
               >
-                到期 {formatDateOnly(account.until)}
+                {t("expiresPrefix")} {formatDateOnly(account.until)}
               </Text>
             ) : null}
           </View>
@@ -790,7 +805,7 @@ function SubscriptionCard({
               ? theme.colors.statusWarning
               : theme.colors.statusSuccess;
         const targetIso = win.resetsAt ?? win.runsOutAt;
-        const timeLabel = win.resetsAt ? "重置" : "到期";
+        const timeLabel = win.resetsAt ? t("resetPrefix") : t("expiresPrefix");
 
         return (
           <View key={win.name} style={{ gap: 5 }}>
@@ -808,7 +823,7 @@ function SubscriptionCard({
                   fontWeight: "600",
                 }}
               >
-                {formatWindowName(win.name)}
+                {formatWindowName(win.name, locale)}
               </Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 {targetIso ? (
@@ -819,7 +834,7 @@ function SubscriptionCard({
                       fontVariant: ["tabular-nums"],
                     }}
                   >
-                    {timeLabel} {formatCountdown(targetIso)}
+                    {timeLabel} {formatCountdown(targetIso, Date.now(), locale)}
                   </Text>
                 ) : null}
                 <Text
@@ -919,8 +934,8 @@ function SubscriptionCard({
           }}
         >
           {account.lastServedAt
-            ? `最近调度 ${formatRelativeTime(account.lastServedAt)}`
-            : "点击查看历史与明细"}
+            ? `${t("lastServedPrefix")} ${formatRelativeTime(account.lastServedAt, Date.now(), locale)}`
+            : t("tapForDetails")}
         </Text>
         <Text
           style={{
@@ -929,7 +944,7 @@ function SubscriptionCard({
             fontWeight: "600",
           }}
         >
-          详情 ›
+          {t("detailsLink")}
         </Text>
       </View>
     </Pressable>
@@ -947,6 +962,7 @@ function BalanceCard({
   compact: boolean;
   onPress: () => void;
 }) {
+  const { t } = useTranslation(messages);
   const asideWindows = getAsideWindows(account);
   return (
     <Pressable
@@ -990,7 +1006,7 @@ function BalanceCard({
             fontVariant: ["tabular-nums"],
           }}
         >
-          {account.balance || (account.error ? "异常" : "—")}
+          {account.balance || (account.error ? t("statusError") : "—")}
         </Text>
       </View>
       {asideWindows.map((win) => (

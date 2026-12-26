@@ -2,6 +2,7 @@ import {
   type PluginSidebarItemProps,
   useRpc,
   useSettings,
+  useTranslation,
 } from "@getpaseo/plugin/client";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -13,12 +14,14 @@ import {
   magpieQuotasSettings,
 } from "../shared/settings";
 import { QUERY_KEYS, QUOTAS_SCREEN_ID } from "./constants";
+import { messages } from "./i18n";
 
 export function MagpieSidebarItem({
   theme,
   currentScreen,
   openScreen,
 }: PluginSidebarItemProps) {
+  const { t } = useTranslation(messages);
   const settingsState = useSettings(magpieQuotasSettings);
   const getQuotas = useRpc(getQuotasRpc);
 
@@ -61,7 +64,7 @@ export function MagpieSidebarItem({
   return (
     <SidebarRow
       icon="Gauge"
-      label="Magpie 额度"
+      label={t("screenTitle")}
       active={currentScreen?.screenId === QUOTAS_SCREEN_ID}
       onPress={() => openScreen({ screenId: QUOTAS_SCREEN_ID })}
       trailing={

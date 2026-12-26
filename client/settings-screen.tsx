@@ -3,6 +3,7 @@ import {
   type PluginSurfaceProps,
   useRpc,
   useSettings,
+  useTranslation,
 } from "@getpaseo/plugin/client";
 import {
   Icon,
@@ -30,6 +31,7 @@ import {
   TIMEOUT_MIN_MS,
 } from "../shared/settings";
 import { QUERY_KEYS, QUOTAS_SCREEN_ID } from "./constants";
+import { messages } from "./i18n";
 
 type SettingsProps = PluginSurfaceProps &
   Partial<Pick<PluginScreenProps, "openScreen">>;
@@ -39,6 +41,7 @@ export function MagpieSettingsScreen({
   layout,
   openScreen,
 }: SettingsProps) {
+  const { t, locale } = useTranslation(messages);
   const settings = useSettings(magpieQuotasSettings);
   const testConnection = useRpc(testConnectionRpc);
   const queryClient = useQueryClient();
@@ -91,7 +94,7 @@ export function MagpieSettingsScreen({
             fontWeight: "600",
           }}
         >
-          无法加载插件设置：{settings.error}
+          {t("settingsLoadError", { error: settings.error })}
         </Text>
         <Pressable
           onPress={() => void settings.reload()}
@@ -110,7 +113,7 @@ export function MagpieSettingsScreen({
               fontWeight: "600",
             }}
           >
-            重新加载
+            {t("settingsReload")}
           </Text>
         </Pressable>
       </View>
@@ -136,7 +139,8 @@ export function MagpieSettingsScreen({
       timeoutText,
       TIMEOUT_MIN_MS,
       TIMEOUT_MAX_MS,
-      "请求超时（毫秒）",
+      t("labelTimeout"),
+      locale,
     );
     try {
       const res = await testConnection({
@@ -148,12 +152,16 @@ export function MagpieSettingsScreen({
       if (res.ok) {
         setTestResult({
           ok: true,
-          message: `连接成功${res.version ? `（magpie ${res.version}）` : ""} · 订阅 ${res.subscriptionCount ?? 0} 个 · 余额 ${res.balanceCount ?? 0} 个`,
+          message: t("settingsTestSuccess", {
+            version: res.version ? ` (magpie ${res.version})` : "",
+            subs: res.subscriptionCount ?? 0,
+            balances: res.balanceCount ?? 0,
+          }),
         });
       } else {
         setTestResult({
           ok: false,
-          message: res.error || "连接失败",
+          message: res.error || t("settingsTestFailed"),
         });
       }
     } catch (error) {
@@ -170,14 +178,15 @@ export function MagpieSettingsScreen({
     setValidationError(null);
     const normalized = normalizeBaseUrl(baseUrl);
     if (!isValidHttpUrl(normalized)) {
-      setValidationError("Magpie 地址必须以 http:// 或 https:// 开头");
+      setValidationError(t("settingsUrlInvalid"));
       return;
     }
     const parsedPoll = parseIntInRange(
       pollIntervalText,
       POLL_INTERVAL_MIN,
       POLL_INTERVAL_MAX,
-      "轮询间隔（秒）",
+      t("labelPollInterval"),
+      locale,
     );
     if (!parsedPoll.ok) {
       setValidationError(parsedPoll.error);
@@ -187,7 +196,8 @@ export function MagpieSettingsScreen({
       timeoutText,
       TIMEOUT_MIN_MS,
       TIMEOUT_MAX_MS,
-      "请求超时（毫秒）",
+      t("labelTimeout"),
+      locale,
     );
     if (!parsedTimeout.ok) {
       setValidationError(parsedTimeout.error);
@@ -204,9 +214,9 @@ export function MagpieSettingsScreen({
     );
     if (ok) {
       await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.root });
-      toast.show("Magpie 额度设置已保存", { variant: "success" });
+      toast.show(t("settingsSaved"), { variant: "success" });
     } else {
-      toast.error(settings.saveError ?? "保存失败，请重试");
+      toast.error(settings.saveError ?? t("settingsSaveFailed"));
     }
   };
 
@@ -215,7 +225,7 @@ export function MagpieSettingsScreen({
     if (ok) {
       setHydratedRevision(null);
       await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.root });
-      toast.show("已恢复默认设置", { variant: "info" });
+      toast.show(t("settingsResetDone"), { variant: "info" });
     }
   };
 
@@ -245,7 +255,7 @@ export function MagpieSettingsScreen({
             fontWeight: "700",
           }}
         >
-          Magpie 额度设置
+          {t("settingsTitle")}
         </Text>
         {openScreen ? (
           <Pressable
@@ -270,17 +280,17 @@ export function MagpieSettingsScreen({
                 fontWeight: "600",
               }}
             >
-              返回额度页
+              {t("settingsBack")}
             </Text>
           </Pressable>
         ) : null}
       </View>
 
-      <SettingsSection title="服务连接">
+      <SettingsSection title={t("settingsSectionConn")}>
         <SettingsCard>
           <SettingsRow
-            label="Magpie 地址"
-            hint="由 Paseo daemon 服务端发起请求，支持手机和远端浏览器访问。默认 http://127.0.0.1:3425"
+            label={t("settingsUrlLabel")}
+            hint={t("settingsUrlHint")}
           >
             <TextInput
               value={baseUrl}
@@ -294,8 +304,11 @@ export function MagpieSettingsScreen({
           </SettingsRow>
 
           <SettingsRow
-            label="自动刷新间隔（秒）"
-            hint={`范围 ${POLL_INTERVAL_MIN}–${POLL_INTERVAL_MAX} 秒，作用于额度页面与侧边栏角标`}
+            label={t("settingsPollLabel")}
+            hint={t("settingsPollHint", {
+              min: POLL_INTERVAL_MIN,
+              max: POLL_INTERVAL_MAX,
+            })}
           >
             <TextInput
               value={pollIntervalText}
@@ -308,8 +321,11 @@ export function MagpieSettingsScreen({
           </SettingsRow>
 
           <SettingsRow
-            label="请求超时（毫秒）"
-            hint={`范围 ${TIMEOUT_MIN_MS}–${TIMEOUT_MAX_MS} ms`}
+            label={t("settingsTimeoutLabel")}
+            hint={t("settingsTimeoutHint", {
+              min: TIMEOUT_MIN_MS,
+              max: TIMEOUT_MAX_MS,
+            })}
           >
             <TextInput
               value={timeoutText}
@@ -377,7 +393,7 @@ export function MagpieSettingsScreen({
               fontWeight: "600",
             }}
           >
-            保存设置
+            {t("settingsSave")}
           </Text>
         </Pressable>
 
@@ -407,7 +423,7 @@ export function MagpieSettingsScreen({
               fontWeight: "600",
             }}
           >
-            测试连接
+            {t("settingsTest")}
           </Text>
         </Pressable>
 
@@ -429,7 +445,7 @@ export function MagpieSettingsScreen({
               fontWeight: "600",
             }}
           >
-            恢复默认
+            {t("settingsReset")}
           </Text>
         </Pressable>
       </View>

@@ -158,32 +158,47 @@ export function maskIdentifier(raw: string): string {
   return parts.length > 1 ? `${maskedHead} · ${parts.slice(1).join(" · ")}` : maskedHead;
 }
 
-export function formatCountdown(targetIso: string | undefined, nowMs = Date.now()): string {
+export function formatCountdown(
+  targetIso: string | undefined,
+  nowMs = Date.now(),
+  locale = "zh-CN",
+): string {
+  const isEn = locale.toLowerCase().startsWith("en");
   const targetMs = parseTimestamp(targetIso);
   if (targetMs === null) return "—";
   const diffMs = targetMs - nowMs;
-  if (diffMs <= 0) return "已到时间";
+  if (diffMs <= 0) return isEn ? "Due" : "已到时间";
   const totalMinutes = Math.floor(diffMs / 60_000);
   const days = Math.floor(totalMinutes / (60 * 24));
   const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
   const minutes = totalMinutes % 60;
+  if (isEn) {
+    if (days > 0) return `${days}d ${hours}h`;
+    if (hours > 0) return `${hours}h ${minutes}m`;
+    return `${Math.max(1, minutes)}m`;
+  }
   if (days > 0) return `${days}天 ${hours}小时`;
   if (hours > 0) return `${hours}小时 ${minutes}分`;
   return `${Math.max(1, minutes)}分`;
 }
 
-export function formatRelativeTime(iso: string | undefined, nowMs = Date.now()): string {
+export function formatRelativeTime(
+  iso: string | undefined,
+  nowMs = Date.now(),
+  locale = "zh-CN",
+): string {
+  const isEn = locale.toLowerCase().startsWith("en");
   const ms = parseTimestamp(iso);
   if (ms === null) return "—";
   const diffSec = Math.round((nowMs - ms) / 1000);
-  if (diffSec < 10) return "刚刚";
-  if (diffSec < 60) return `${diffSec}秒前`;
+  if (diffSec < 10) return isEn ? "just now" : "刚刚";
+  if (diffSec < 60) return isEn ? `${diffSec}s ago` : `${diffSec}秒前`;
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}分钟前`;
+  if (diffMin < 60) return isEn ? `${diffMin}m ago` : `${diffMin}分钟前`;
   const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour}小时前`;
+  if (diffHour < 24) return isEn ? `${diffHour}h ago` : `${diffHour}小时前`;
   const diffDay = Math.floor(diffHour / 24);
-  return `${diffDay}天前`;
+  return isEn ? `${diffDay}d ago` : `${diffDay}天前`;
 }
 
 export function formatShortDateTime(iso: string | undefined): string {
@@ -258,7 +273,8 @@ export function downsampleHistoryPoints(
   return result;
 }
 
-export function formatWindowName(name: string): string {
+export function formatWindowName(name: string, locale = "zh-CN"): string {
+  if (locale.toLowerCase().startsWith("en")) return name;
   if (name === "5 hours") return "5 小时";
   if (name === "7 days") return "7 天";
   return name;

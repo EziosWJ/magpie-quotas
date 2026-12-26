@@ -1,5 +1,5 @@
 import { type PluginTheme } from "@getpaseo/plugin";
-import { useRpc } from "@getpaseo/plugin/client";
+import { useRpc, useTranslation } from "@getpaseo/plugin/client";
 import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -23,6 +23,7 @@ import {
 } from "../shared/format";
 import type { QuotaAccount } from "../shared/types";
 import { HISTORY_RANGE_OPTIONS, QUERY_KEYS } from "./constants";
+import { messages } from "./i18n";
 import { SparklineChart } from "./sparkline-chart";
 
 interface AccountDetailModalProps {
@@ -38,6 +39,7 @@ export function AccountDetailModal({
   masked,
   onClose,
 }: AccountDetailModalProps) {
+  const { t, locale } = useTranslation(messages);
   const getHistory = useRpc(getHistoryRpc);
   const [range, setRange] = useState<HistoryRange>("7d");
 
@@ -63,10 +65,10 @@ export function AccountDetailModal({
 
   const statusMeta =
     status === "error"
-      ? { label: "异常 / 需重新登录", color: theme.colors.statusDanger }
+      ? { label: t("statusErrorDetail"), color: theme.colors.statusDanger }
       : status === "exhausted"
-        ? { label: "当前已耗尽", color: theme.colors.statusWarning }
-        : { label: "可用", color: theme.colors.statusSuccess };
+        ? { label: t("statusExhaustedDetail"), color: theme.colors.statusWarning }
+        : { label: t("statusAvailable"), color: theme.colors.statusSuccess };
 
   return (
     <Modal
@@ -158,7 +160,7 @@ export function AccountDetailModal({
                     fontVariant: ["tabular-nums"],
                   }}
                 >
-                  订阅到期：{formatDateOnly(account.until)}
+                  {t("modalSubscriptionExpiry", { date: formatDateOnly(account.until) })}
                 </Text>
               ) : null}
               {account.lastServedAt ? (
@@ -168,7 +170,9 @@ export function AccountDetailModal({
                     fontSize: theme.fontSize?.sm ?? 12,
                   }}
                 >
-                  最近调度：{formatRelativeTime(account.lastServedAt)}
+                  {t("modalLastServed", {
+                    time: formatRelativeTime(account.lastServedAt, Date.now(), locale),
+                  })}
                 </Text>
               ) : null}
               {account.readAt ? (
@@ -178,7 +182,7 @@ export function AccountDetailModal({
                     fontSize: theme.fontSize?.sm ?? 12,
                   }}
                 >
-                  采集时间：{formatShortDateTime(account.readAt)}
+                  {t("modalReadAt", { time: formatShortDateTime(account.readAt) })}
                 </Text>
               ) : null}
               {account.pin ? (
@@ -214,7 +218,7 @@ export function AccountDetailModal({
                   fontWeight: "700",
                 }}
               >
-                账号报错
+                {t("modalAccountError")}
               </Text>
               <Text
                 style={{
@@ -245,7 +249,7 @@ export function AccountDetailModal({
                   fontSize: theme.fontSize?.sm ?? 12,
                 }}
               >
-                当前余额
+                {t("modalCurrentBalance")}
               </Text>
               <Text
                 style={{
@@ -282,7 +286,7 @@ export function AccountDetailModal({
                   fontWeight: "600",
                 }}
               >
-                额度窗口与消耗明细
+                {t("modalWindowsHeading")}
               </Text>
               {primaryWindows.map((win) => {
                 const remaining = getWindowRemainingPercent(win);
@@ -294,7 +298,7 @@ export function AccountDetailModal({
                       ? theme.colors.statusWarning
                       : theme.colors.statusSuccess;
                 const targetIso = win.resetsAt ?? win.runsOutAt;
-                const timePrefix = win.resetsAt ? "重置" : "到期/耗尽";
+                const timePrefix = win.resetsAt ? t("resetPrefix") : t("runsOutPrefix");
                 const holds = win.holds;
 
                 return (
@@ -323,7 +327,7 @@ export function AccountDetailModal({
                           fontWeight: "600",
                         }}
                       >
-                        {formatWindowName(win.name)}
+                        {formatWindowName(win.name, locale)}
                       </Text>
                       <Text
                         style={{
@@ -333,7 +337,9 @@ export function AccountDetailModal({
                           fontVariant: ["tabular-nums"],
                         }}
                       >
-                        {remaining !== null ? `剩余 ${Math.round(remaining)}%` : "—"}
+                        {remaining !== null
+                          ? t("modalRemainingPct", { pct: Math.round(remaining) })
+                          : "—"}
                       </Text>
                     </View>
 
@@ -372,8 +378,8 @@ export function AccountDetailModal({
                         {win.display
                           ? win.display
                           : targetIso
-                            ? `${timePrefix}：${formatCountdown(targetIso)}（${formatShortDateTime(targetIso)}）`
-                            : "无重置时间"}
+                            ? `${timePrefix}：${formatCountdown(targetIso, Date.now(), locale)}（${formatShortDateTime(targetIso)}）`
+                            : t("modalNoResetTime")}
                       </Text>
                       {win.display && targetIso ? (
                         <Text
@@ -382,7 +388,7 @@ export function AccountDetailModal({
                             fontSize: theme.fontSize?.sm ?? 11,
                           }}
                         >
-                          {timePrefix}：{formatCountdown(targetIso)}
+                          {timePrefix}：{formatCountdown(targetIso, Date.now(), locale)}
                         </Text>
                       ) : null}
                     </View>
@@ -406,7 +412,7 @@ export function AccountDetailModal({
                             fontVariant: ["tabular-nums"],
                           }}
                         >
-                          Token：{formatCompactNumber(holds.tokens)}
+                          {t("modalTokens", { value: formatCompactNumber(holds.tokens) })}
                         </Text>
                         <Text
                           style={{
@@ -415,7 +421,7 @@ export function AccountDetailModal({
                             fontVariant: ["tabular-nums"],
                           }}
                         >
-                          预估成本：{formatUsdCost(holds.cost)}
+                          {t("modalEstCost", { value: formatUsdCost(holds.cost) })}
                         </Text>
                         {holds.routed ? (
                           <>
@@ -426,7 +432,9 @@ export function AccountDetailModal({
                                 fontVariant: ["tabular-nums"],
                               }}
                             >
-                              路由调用：{formatCompactNumber(holds.routed.calls)} 次
+                              {t("modalRoutedCalls", {
+                                value: formatCompactNumber(holds.routed.calls),
+                              })}
                             </Text>
                             <Text
                               style={{
@@ -435,7 +443,9 @@ export function AccountDetailModal({
                                 fontVariant: ["tabular-nums"],
                               }}
                             >
-                              缓存读取：{formatCompactNumber(holds.routed.cacheRead)}
+                              {t("modalCacheRead", {
+                                value: formatCompactNumber(holds.routed.cacheRead),
+                              })}
                             </Text>
                             <Text
                               style={{
@@ -444,7 +454,9 @@ export function AccountDetailModal({
                                 fontVariant: ["tabular-nums"],
                               }}
                             >
-                              路由成本：{formatUsdCost(holds.routed.cost)}
+                              {t("modalRoutedCost", {
+                                value: formatUsdCost(holds.routed.cost),
+                              })}
                             </Text>
                           </>
                         ) : null}
@@ -466,7 +478,7 @@ export function AccountDetailModal({
                   fontWeight: "600",
                 }}
               >
-                附加提示
+                {t("modalAsideHeading")}
               </Text>
               {asideWindows.map((win) => (
                 <View
@@ -519,7 +531,7 @@ export function AccountDetailModal({
                   fontWeight: "600",
                 }}
               >
-                重置记录
+                {t("modalResetsHeading")}
               </Text>
               {(account.resetsUsed ?? []).map((entry, idx) => (
                 <Text
@@ -531,8 +543,10 @@ export function AccountDetailModal({
                   }}
                 >
                   {formatShortDateTime(entry.at)}
-                  {entry.why ? ` · 方式：${entry.why}` : ""}
-                  {typeof entry.windows === "number" ? ` · 影响 ${entry.windows} 个窗口` : ""}
+                  {entry.why ? ` · ${t("modalResetWhy", { why: entry.why })}` : ""}
+                  {typeof entry.windows === "number"
+                    ? ` · ${t("modalResetWindows", { count: entry.windows })}`
+                    : ""}
                 </Text>
               ))}
             </View>
@@ -556,7 +570,7 @@ export function AccountDetailModal({
                   fontWeight: "600",
                 }}
               >
-                剩余额度历史趋势
+                {t("modalHistoryHeading")}
               </Text>
               <View style={{ flexDirection: "row", gap: 6 }}>
                 {HISTORY_RANGE_OPTIONS.map((opt) => {
@@ -587,7 +601,11 @@ export function AccountDetailModal({
                           fontWeight: active ? "700" : "500",
                         }}
                       >
-                        {opt.label}
+                        {opt.value === "24h"
+                          ? t("range24h")
+                          : opt.value === "7d"
+                            ? t("range7d")
+                            : t("range30d")}
                       </Text>
                     </Pressable>
                   );
@@ -610,7 +628,7 @@ export function AccountDetailModal({
                     fontSize: theme.fontSize?.sm ?? 12,
                   }}
                 >
-                  正在加载历史曲线…
+                  {t("historyLoading")}
                 </Text>
               </View>
             ) : historyQuery.data && !historyQuery.data.ok ? (
@@ -629,7 +647,7 @@ export function AccountDetailModal({
                     fontSize: theme.fontSize?.sm ?? 12,
                   }}
                 >
-                  历史曲线加载失败：{historyQuery.data.error}
+                  {t("historyFailed", { error: historyQuery.data.error ?? "" })}
                 </Text>
               </View>
             ) : (historyQuery.data?.lines ?? []).length === 0 ? (
@@ -639,7 +657,7 @@ export function AccountDetailModal({
                   fontSize: theme.fontSize?.sm ?? 12,
                 }}
               >
-                暂无该账号的历史数据
+                {t("historyEmpty")}
               </Text>
             ) : (
               <View style={{ gap: 14 }}>
@@ -662,7 +680,7 @@ export function AccountDetailModal({
                         fontWeight: "600",
                       }}
                     >
-                      {formatWindowName(line.name)}
+                      {formatWindowName(line.name, locale)}
                     </Text>
                     <SparklineChart
                       theme={theme}

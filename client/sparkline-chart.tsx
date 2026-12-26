@@ -1,4 +1,5 @@
 import type { PluginTheme } from "@getpaseo/plugin";
+import { useTranslation } from "@getpaseo/plugin/client";
 import { Text, View } from "react-native";
 import {
   downsampleHistoryPoints,
@@ -7,6 +8,7 @@ import {
   type HistoryRange,
 } from "../shared/format";
 import type { HistoryPoint } from "../shared/types";
+import { messages } from "./i18n";
 
 interface SparklineChartProps {
   theme: PluginTheme;
@@ -21,6 +23,7 @@ export function SparklineChart({
   range,
   height = 96,
 }: SparklineChartProps) {
+  const { t } = useTranslation(messages);
   const filtered = filterHistoryByRange(points, range);
   const sampled = downsampleHistoryPoints(filtered, 48);
 
@@ -43,7 +46,7 @@ export function SparklineChart({
             fontSize: theme.fontSize?.sm ?? 12,
           }}
         >
-          该时间范围内暂无历史采样点
+          {t("chartEmpty")}
         </Text>
       </View>
     );
@@ -82,8 +85,12 @@ export function SparklineChart({
             fontVariant: ["tabular-nums"],
           }}
         >
-          最新 {Math.round(latestLeft)}% · 最低 {Math.round(minLeft)}% · 均值{" "}
-          {Math.round(avgLeft)}% · 最高 {Math.round(maxLeft)}%
+          {t("chartStats", {
+            latest: Math.round(latestLeft),
+            min: Math.round(minLeft),
+            avg: Math.round(avgLeft),
+            max: Math.round(maxLeft),
+          })}
         </Text>
         <Text
           style={{
@@ -92,7 +99,7 @@ export function SparklineChart({
             fontVariant: ["tabular-nums"],
           }}
         >
-          {filtered.length} 个采样点
+          {t("chartSamples", { count: filtered.length })}
         </Text>
       </View>
 

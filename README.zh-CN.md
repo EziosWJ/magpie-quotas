@@ -18,7 +18,7 @@ paseo plugin add EziosWJ/magpie-quotas
 指定版本标签安装：
 
 ```bash
-paseo plugin add EziosWJ/magpie-quotas --ref v0.1.0
+paseo plugin add EziosWJ/magpie-quotas --ref v0.1.1
 ```
 
 ## 配置

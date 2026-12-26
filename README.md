@@ -18,7 +18,7 @@ paseo plugin add EziosWJ/magpie-quotas
 To pin a release tag:
 
 ```bash
-paseo plugin add EziosWJ/magpie-quotas --ref v0.1.0
+paseo plugin add EziosWJ/magpie-quotas --ref v0.1.1
 ```
 
 ## Configuration
